@@ -278,12 +278,12 @@
             gap: 4px;
         }
 
-        /* Araba Görsel / SVG Sahnesi */
+        /* Araba Stüdyo Görsel Sahnesi (Açık Gri-Beyaz Degrade Zemin + Multiply) */
         .car-visual-box {
             width: 100%;
-            height: 124px;
-            background: radial-gradient(circle at center, #ffffff 35%, #f1f5f9 100%);
-            border-radius: var(--radius-md);
+            height: 132px;
+            background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 62%, #e2e8f0 100%);
+            border-radius: 16px;
             display: flex;
             justify-content: center;
             align-items: center;
@@ -291,18 +291,20 @@
             margin-bottom: 10px;
             overflow: hidden;
             border: 2px solid #cbd5e1;
+            box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.05);
         }
 
         .car-visual-box.showroom {
-            background: radial-gradient(circle at center, #ffffff 45%, #fef3c7 100%);
+            background: linear-gradient(180deg, #ffffff 0%, #f8fafc 60%, #e2e8f0 100%);
             border-color: #f59e0b;
         }
 
         .car-photo-img {
             max-width: 92%;
-            max-height: 112px;
+            max-height: 118px;
             object-fit: contain;
             mix-blend-mode: multiply;
+            border-radius: 12px;
         }
 
         .car-fallback-vector {
@@ -893,7 +895,7 @@ function t(key, params = {}) {
    ========================================================================== */
 const GAME_CONFIG = {
     SAVE_KEY: 'auto_gallery_tycoon_v1',
-    SAVE_VERSION: 2,
+    SAVE_VERSION: 3,
     AUTO_SAVE_INTERVAL_MS: 10000,
     MARKET_REFRESH_SEC: 60,
     MARKET_CAR_COUNT: 5,
@@ -936,9 +938,9 @@ const GAME_CONFIG = {
     CUSTOMER_EMOJIS: ["🧔", "👩", "👨", "👱‍♀️", "🧑", "👴", "👩‍🦱", "🧔‍♂️"]
 };
 
-// Yedek gömülü özel çizgi film SVG tasarımları (Görsel yüklenemezse otomatik devreye girer)
+// Yedek gömülü özel çizgi film SVG tasarımları (JPG yüklenemezse otomatik devreye girer)
 const BUILTIN_CAR_SVGS = {
-    1: (c) => `
+    marlin_kivrak: (c) => `
         <svg viewBox="0 0 280 120" width="245" height="106">
             <ellipse cx="140" cy="106" rx="108" ry="8" fill="rgba(15,23,42,0.16)"/>
             <path d="M46 92 L50 56 C54 38 78 30 112 30 L172 30 C202 30 220 46 232 62 L242 72 L242 92 Z" fill="${c}" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
@@ -950,7 +952,7 @@ const BUILTIN_CAR_SVGS = {
             <g><circle cx="84" cy="92" r="19" fill="#1e293b"/><circle cx="84" cy="92" r="11" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/><circle cx="84" cy="92" r="4" fill="#334155"/></g>
             <g><circle cx="204" cy="92" r="19" fill="#1e293b"/><circle cx="204" cy="92" r="11" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/><circle cx="204" cy="92" r="4" fill="#334155"/></g>
         </svg>`,
-    2: (c, roof = "#1e293b") => `
+    marlin_cevik: (c, roof = "#1e293b") => `
         <svg viewBox="0 0 280 120" width="245" height="106">
             <ellipse cx="140" cy="106" rx="104" ry="8" fill="rgba(15,23,42,0.16)"/>
             <path d="M48 92 L54 60 L226 60 L236 74 L236 92 Z" fill="${c}" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
@@ -961,7 +963,7 @@ const BUILTIN_CAR_SVGS = {
             <g><circle cx="86" cy="92" r="19" fill="#1e293b"/><circle cx="86" cy="92" r="11" fill="#cbd5e1"/><circle cx="86" cy="92" r="4" fill="#1e293b"/></g>
             <g><circle cx="200" cy="92" r="19" fill="#1e293b"/><circle cx="200" cy="92" r="11" fill="#cbd5e1"/><circle cx="200" cy="92" r="4" fill="#1e293b"/></g>
         </svg>`,
-    3: (c) => `
+    tuna_mini: (c) => `
         <svg viewBox="0 0 280 120" width="245" height="106">
             <ellipse cx="140" cy="106" rx="100" ry="8" fill="rgba(15,23,42,0.16)"/>
             <path d="M52 92 L56 54 L76 24 L212 24 L224 54 L226 92 Z" fill="${c}" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
@@ -971,7 +973,7 @@ const BUILTIN_CAR_SVGS = {
             <g><circle cx="86" cy="92" r="18" fill="#1e293b"/><circle cx="86" cy="92" r="10" fill="#e2e8f0"/><circle cx="86" cy="92" r="4" fill="#334155"/></g>
             <g><circle cx="196" cy="92" r="18" fill="#1e293b"/><circle cx="196" cy="92" r="10" fill="#e2e8f0"/><circle cx="196" cy="92" r="4" fill="#334155"/></g>
         </svg>`,
-    4: (c) => `
+    pusula_sehirli: (c) => `
         <svg viewBox="0 0 280 120" width="245" height="106">
             <ellipse cx="140" cy="106" rx="112" ry="8" fill="rgba(15,23,42,0.16)"/>
             <path d="M36 92 L44 64 L82 54 L106 32 L192 32 L226 56 L244 66 L244 92 Z" fill="${c}" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
@@ -981,7 +983,7 @@ const BUILTIN_CAR_SVGS = {
             <g><circle cx="80" cy="92" r="19" fill="#1e293b"/><circle cx="80" cy="92" r="12" fill="#f1f5f9" stroke="#475569" stroke-width="2"/><circle cx="80" cy="92" r="4" fill="#1e293b"/></g>
             <g><circle cx="206" cy="92" r="19" fill="#1e293b"/><circle cx="206" cy="92" r="12" fill="#f1f5f9" stroke="#475569" stroke-width="2"/><circle cx="206" cy="92" r="4" fill="#1e293b"/></g>
         </svg>`,
-    5: (c) => `
+    kuzey_pratik: (c) => `
         <svg viewBox="0 0 280 120" width="245" height="106">
             <ellipse cx="140" cy="106" rx="114" ry="8" fill="rgba(15,23,42,0.16)"/>
             <path d="M34 92 L38 62 L86 58 L104 34 L182 34 L204 58 L244 60 L246 92 Z" fill="${c}" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
@@ -992,7 +994,7 @@ const BUILTIN_CAR_SVGS = {
             <g><circle cx="78" cy="92" r="18" fill="#1e293b"/><circle cx="78" cy="92" r="10" fill="#cbd5e1"/><circle cx="78" cy="92" r="4" fill="#334155"/></g>
             <g><circle cx="208" cy="92" r="18" fill="#1e293b"/><circle cx="208" cy="92" r="10" fill="#cbd5e1"/><circle cx="208" cy="92" r="4" fill="#334155"/></g>
         </svg>`,
-    6: (c) => `
+    kuzey_konfor: (c) => `
         <svg viewBox="0 0 280 120" width="245" height="106">
             <ellipse cx="140" cy="106" rx="116" ry="8" fill="rgba(15,23,42,0.16)"/>
             <path d="M28 92 L36 62 L84 54 L112 32 L192 32 L222 54 L250 58 L252 92 Z" fill="${c}" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
@@ -1003,7 +1005,7 @@ const BUILTIN_CAR_SVGS = {
             <g><circle cx="76" cy="92" r="19" fill="#1e293b"/><circle cx="76" cy="92" r="12" fill="#e2e8f0"/><circle cx="76" cy="92" r="4" fill="#1e293b"/></g>
             <g><circle cx="212" cy="92" r="19" fill="#1e293b"/><circle cx="212" cy="92" r="12" fill="#e2e8f0"/><circle cx="212" cy="92" r="4" fill="#1e293b"/></g>
         </svg>`,
-    7: (c) => `
+    kuzey_seyyah: (c) => `
         <svg viewBox="0 0 280 120" width="245" height="106">
             <ellipse cx="140" cy="106" rx="116" ry="8" fill="rgba(15,23,42,0.16)"/>
             <path d="M28 92 L36 62 L84 54 L112 32 L226 32 L244 56 L250 92 Z" fill="${c}" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
@@ -1015,7 +1017,7 @@ const BUILTIN_CAR_SVGS = {
             <g><circle cx="76" cy="92" r="19" fill="#1e293b"/><circle cx="76" cy="92" r="12" fill="#e2e8f0"/><circle cx="76" cy="92" r="4" fill="#1e293b"/></g>
             <g><circle cx="212" cy="92" r="19" fill="#1e293b"/><circle cx="212" cy="92" r="12" fill="#e2e8f0"/><circle cx="212" cy="92" r="4" fill="#1e293b"/></g>
         </svg>`,
-    8: (c) => `
+    tuna_gezgin: (c) => `
         <svg viewBox="0 0 280 120" width="245" height="106">
             <ellipse cx="140" cy="106" rx="112" ry="8" fill="rgba(15,23,42,0.16)"/>
             <path d="M34 92 L40 58 L78 48 L104 24 L228 24 L242 54 L244 92 Z" fill="${c}" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
@@ -1026,7 +1028,7 @@ const BUILTIN_CAR_SVGS = {
             <g><circle cx="78" cy="92" r="19" fill="#1e293b"/><circle cx="78" cy="92" r="11" fill="#e2e8f0"/><circle cx="78" cy="92" r="4" fill="#1e293b"/></g>
             <g><circle cx="210" cy="92" r="19" fill="#1e293b"/><circle cx="210" cy="92" r="11" fill="#e2e8f0"/><circle cx="210" cy="92" r="4" fill="#1e293b"/></g>
         </svg>`,
-    9: (c) => `
+    marlin_rota: (c) => `
         <svg viewBox="0 0 280 120" width="245" height="106">
             <ellipse cx="140" cy="106" rx="118" ry="8" fill="rgba(15,23,42,0.16)"/>
             <path d="M26 92 L34 62 L84 54 L116 32 L198 32 L232 54 L254 60 L254 92 Z" fill="${c}" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
@@ -1036,7 +1038,7 @@ const BUILTIN_CAR_SVGS = {
             <g><circle cx="74" cy="92" r="19" fill="#1e293b"/><circle cx="74" cy="92" r="12" fill="#f8fafc" stroke="#fbbf24" stroke-width="1.5"/><circle cx="74" cy="92" r="4" fill="#1e293b"/></g>
             <g><circle cx="214" cy="92" r="19" fill="#1e293b"/><circle cx="214" cy="92" r="12" fill="#f8fafc" stroke="#fbbf24" stroke-width="1.5"/><circle cx="214" cy="92" r="4" fill="#1e293b"/></g>
         </svg>`,
-    10: (c) => `
+    pusula_dagci: (c) => `
         <svg viewBox="0 0 280 120" width="245" height="106">
             <ellipse cx="140" cy="107" rx="114" ry="8" fill="rgba(15,23,42,0.18)"/>
             <path d="M32 88 L38 54 L82 46 L106 24 L214 24 L236 48 L248 56 L248 88 Z" fill="${c}" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
@@ -1050,32 +1052,32 @@ const BUILTIN_CAR_SVGS = {
         </svg>`
 };
 
-// Kurgusal Markalar & Modeller (15 araç - tüm img alanları assets/cars/<id>.webp)
+// Kurgusal Markalar & Modeller (15 araç - tüm img alanları assets/cars/<id>.jpg)
 const CAR_MODELS = [
     // EKONOMİK (Seviye 1)
-    { id: 1,  brand: "Marlin", model: "Kıvrak 1.3",    carClass: "ekonomik", basePrice: 21000,  fuel: "benzin",   rarity: 1, bodyType: "hatch", rimStyle: "alloy",   stripe: false, defaultColor: "Güneş Sarısı",   defaultHex: "#facc15", img: "assets/cars/1.webp" },
-    { id: 2,  brand: "Marlin", model: "Çevik 1.0",     carClass: "ekonomik", basePrice: 17500,  fuel: "benzin",   rarity: 1, bodyType: "hatch", rimStyle: "steel",   stripe: false, defaultColor: "Gün Batımı",     defaultHex: "#f97316", img: "assets/cars/2.webp" },
-    { id: 3,  brand: "Tuna",   model: "Mini",          carClass: "ekonomik", basePrice: 16000,  fuel: "benzin",   rarity: 1, bodyType: "hatch", rimStyle: "steel",   stripe: false, defaultColor: "Buz Mavisi",     defaultHex: "#7dd3fc", img: "assets/cars/3.webp" },
-    { id: 4,  brand: "Pusula", model: "Şehirli",       carClass: "ekonomik", basePrice: 22500,  fuel: "hibrit",   rarity: 2, bodyType: "hatch", rimStyle: "alloy",   stripe: true,  defaultColor: "Gümüş Gri",      defaultHex: "#cbd5e1", img: "assets/cars/4.webp" },
-    { id: 5,  brand: "Kuzey",  model: "Pratik 1.2",    carClass: "ekonomik", basePrice: 19500,  fuel: "dizel",    rarity: 1, bodyType: "sedan", rimStyle: "steel",   stripe: false, defaultColor: "İnci Beyazı",    defaultHex: "#f8fafc", img: "assets/cars/5.webp" },
+    { id: "marlin_kivrak",  brand: "Marlin", model: "Kıvrak 1.3",    carClass: "ekonomik", basePrice: 21000,  fuel: "benzin",   rarity: 1, bodyType: "hatch", rimStyle: "alloy",   stripe: false, defaultColor: "Güneş Sarısı",   defaultHex: "#facc15", img: "assets/cars/marlin_kivrak.jpg" },
+    { id: "marlin_cevik",   brand: "Marlin", model: "Çevik 1.0",     carClass: "ekonomik", basePrice: 17500,  fuel: "benzin",   rarity: 1, bodyType: "hatch", rimStyle: "steel",   stripe: false, defaultColor: "Gün Batımı",     defaultHex: "#f97316", img: "assets/cars/marlin_cevik.jpg" },
+    { id: "tuna_mini",      brand: "Tuna",   model: "Mini",          carClass: "ekonomik", basePrice: 16000,  fuel: "benzin",   rarity: 1, bodyType: "hatch", rimStyle: "steel",   stripe: false, defaultColor: "Buz Mavisi",     defaultHex: "#7dd3fc", img: "assets/cars/tuna_mini.jpg" },
+    { id: "pusula_sehirli", brand: "Pusula", model: "Şehirli",       carClass: "ekonomik", basePrice: 22500,  fuel: "hibrit",   rarity: 2, bodyType: "hatch", rimStyle: "alloy",   stripe: true,  defaultColor: "Gümüş Gri",      defaultHex: "#cbd5e1", img: "assets/cars/pusula_sehirli.jpg" },
+    { id: "kuzey_pratik",   brand: "Kuzey",  model: "Pratik 1.2",    carClass: "ekonomik", basePrice: 19500,  fuel: "dizel",    rarity: 1, bodyType: "sedan", rimStyle: "steel",   stripe: false, defaultColor: "İnci Beyazı",    defaultHex: "#f8fafc", img: "assets/cars/kuzey_pratik.jpg" },
 
     // AİLE (Seviye 2)
-    { id: 6,  brand: "Kuzey",  model: "Konfor 1.6",    carClass: "aile",     basePrice: 48000,  fuel: "benzin",   rarity: 2, bodyType: "sedan", rimStyle: "alloy",   stripe: false, defaultColor: "Safir Lacivert", defaultHex: "#1e3a8a", img: "assets/cars/6.webp" },
-    { id: 7,  brand: "Kuzey",  model: "Seyyah Kombi",  carClass: "aile",     basePrice: 54000,  fuel: "dizel",    rarity: 2, bodyType: "sedan", rimStyle: "alloy",   stripe: false, defaultColor: "Yakut Bordo",    defaultHex: "#7f1d1d", img: "assets/cars/7.webp" },
-    { id: 8,  brand: "Tuna",   model: "Gezgin",        carClass: "aile",     basePrice: 51000,  fuel: "hibrit",   rarity: 2, bodyType: "suv",   rimStyle: "alloy",   stripe: false, defaultColor: "Orman Yeşili",   defaultHex: "#14532d", img: "assets/cars/8.webp" },
-    { id: 9,  brand: "Marlin", model: "Rota Sedan",    carClass: "aile",     basePrice: 58000,  fuel: "dizel",    rarity: 3, bodyType: "sedan", rimStyle: "luxury",  stripe: true,  defaultColor: "Antrasit Gri",   defaultHex: "#475569", img: "assets/cars/9.webp" },
+    { id: "kuzey_konfor",   brand: "Kuzey",  model: "Konfor 1.6",    carClass: "aile",     basePrice: 48000,  fuel: "benzin",   rarity: 2, bodyType: "sedan", rimStyle: "alloy",   stripe: false, defaultColor: "Safir Lacivert", defaultHex: "#1e3a8a", img: "assets/cars/kuzey_konfor.jpg" },
+    { id: "kuzey_seyyah",   brand: "Kuzey",  model: "Seyyah Kombi",  carClass: "aile",     basePrice: 54000,  fuel: "dizel",    rarity: 2, bodyType: "sedan", rimStyle: "alloy",   stripe: false, defaultColor: "Yakut Bordo",    defaultHex: "#7f1d1d", img: "assets/cars/kuzey_seyyah.jpg" },
+    { id: "tuna_gezgin",    brand: "Tuna",   model: "Gezgin",        carClass: "aile",     basePrice: 51000,  fuel: "hibrit",   rarity: 2, bodyType: "suv",   rimStyle: "alloy",   stripe: false, defaultColor: "Orman Yeşili",   defaultHex: "#14532d", img: "assets/cars/tuna_gezgin.jpg" },
+    { id: "marlin_rota",    brand: "Marlin", model: "Rota Sedan",    carClass: "aile",     basePrice: 58000,  fuel: "dizel",    rarity: 3, bodyType: "sedan", rimStyle: "luxury",  stripe: true,  defaultColor: "Antrasit Gri",   defaultHex: "#475569", img: "assets/cars/marlin_rota.jpg" },
 
     // SUV (Seviye 3)
-    { id: 10, brand: "Pusula", model: "Dağcı",         carClass: "suv",      basePrice: 88000,  fuel: "dizel",    rarity: 3, bodyType: "suv",   rimStyle: "offroad", stripe: false, defaultColor: "Ateş Kırmızısı", defaultHex: "#dc2626", img: "assets/cars/10.webp" },
-    { id: 11, brand: "Pusula", model: "Kaşif",         carClass: "suv",      basePrice: 105000, fuel: "hibrit",   rarity: 3, bodyType: "suv",   rimStyle: "offroad", stripe: true,  img: "assets/cars/11.webp" },
-    { id: 12, brand: "Borea",  model: "Tırmanış",      carClass: "suv",      basePrice: 124000, fuel: "dizel",    rarity: 4, bodyType: "suv",   rimStyle: "offroad", stripe: false, img: "assets/cars/12.webp" },
+    { id: "pusula_dagci",   brand: "Pusula", model: "Dağcı",         carClass: "suv",      basePrice: 88000,  fuel: "dizel",    rarity: 3, bodyType: "suv",   rimStyle: "offroad", stripe: false, defaultColor: "Ateş Kırmızısı", defaultHex: "#dc2626", img: "assets/cars/pusula_dagci.jpg" },
+    { id: "pusula_kasif",   brand: "Pusula", model: "Kaşif",         carClass: "suv",      basePrice: 105000, fuel: "hibrit",   rarity: 3, bodyType: "suv",   rimStyle: "offroad", stripe: true,  img: "assets/cars/pusula_kasif.jpg" },
+    { id: "borea_tirmanis", brand: "Borea",  model: "Tırmanış",      carClass: "suv",      basePrice: 124000, fuel: "dizel",    rarity: 4, bodyType: "suv",   rimStyle: "offroad", stripe: false, img: "assets/cars/borea_tirmanis.jpg" },
 
     // SPOR (Seviye 4)
-    { id: 13, brand: "Vortex", model: "GT",            carClass: "spor",     basePrice: 220000, fuel: "benzin",   rarity: 4, bodyType: "sport", rimStyle: "sport",   stripe: true,  img: "assets/cars/13.webp" },
-    { id: 14, brand: "Vortex", model: "Şimşek Coupe",  carClass: "spor",     basePrice: 295000, fuel: "elektrik", rarity: 5, bodyType: "sport", rimStyle: "sport",   stripe: true,  img: "assets/cars/14.webp" },
+    { id: "vortex_gt",      brand: "Vortex", model: "GT",            carClass: "spor",     basePrice: 220000, fuel: "benzin",   rarity: 4, bodyType: "sport", rimStyle: "sport",   stripe: true,  img: "assets/cars/vortex_gt.jpg" },
+    { id: "vortex_simsek",  brand: "Vortex", model: "Şimşek Coupe",  carClass: "spor",     basePrice: 295000, fuel: "elektrik", rarity: 5, bodyType: "sport", rimStyle: "sport",   stripe: true,  img: "assets/cars/vortex_simsek.jpg" },
 
     // LÜKS (Seviye 5)
-    { id: 15, brand: "Valora", model: "Eminent",       carClass: "luks",     basePrice: 560000, fuel: "hibrit",   rarity: 5, bodyType: "luks",  rimStyle: "luxury",  stripe: false, img: "assets/cars/15.webp" }
+    { id: "valora_eminent", brand: "Valora", model: "Eminent",       carClass: "luks",     basePrice: 560000, fuel: "hibrit",   rarity: 5, bodyType: "luks",  rimStyle: "luxury",  stripe: false, img: "assets/cars/valora_eminent.jpg" }
 ];
 
 const CAR_COLORS = [
@@ -1247,7 +1249,7 @@ function buildFallbackVectorSVG(model, colorHex, paintCond = 100, mechCond = 100
     </svg>`;
 }
 
-// Ana Araba Görsel Oluşturucu (.webp öncelikli + onerror yedek vektör çizimi)
+// Ana Araba Görsel Oluşturucu (.jpg öncelikli + mix-blend-mode: multiply + onerror yedek vektör)
 function renderCarVisual(model, colorHex, paintCond = 100, mechCond = 100) {
     const avgCond = (paintCond + mechCond) / 2;
     const shineTag = paintCond >= 88 ? `<span class="car-shine-badge">✨ Parlak Boya</span>` : '';
@@ -1255,7 +1257,7 @@ function renderCarVisual(model, colorHex, paintCond = 100, mechCond = 100) {
     const fallbackSVG = buildFallbackVectorSVG(model, colorHex, paintCond, mechCond);
 
     if (model.img) {
-        const imgFilter = paintCond < 65 ? "sepia(0.25) brightness(0.9)" : "contrast(1.04)";
+        const imgFilter = paintCond < 65 ? "sepia(0.22) brightness(0.92)" : "contrast(1.04)";
         return `
             <img src="${model.img}" class="car-photo-img" alt="${model.brand} ${model.model}" style="filter:${imgFilter};" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
             <div class="car-fallback-vector">${fallbackSVG}</div>
