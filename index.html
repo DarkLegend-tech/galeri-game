@@ -707,9 +707,30 @@
         .cond-track { height: 9px; background: #e2e8f0; border-radius: 6px; overflow: hidden; }
         .cond-fill { height: 100%; border-radius: 6px; }
 
-        /* PAZARLIK SLIDER */
+        /* PAZARLIK & FİYAT SLIDER */
         .nego-slider-box { background: #f8fafc; border: 2px solid #cbd5e1; border-radius: 16px; padding: 10px; }
         .nego-marker-row { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 4px; }
+        .slider-track-wrap { position: relative; padding-top: 14px; }
+        .slider-rec-marker {
+            position: absolute;
+            top: 0;
+            transform: translateX(-50%);
+            font-size: 9.5px;
+            font-weight: 800;
+            color: #0f172a;
+            white-space: nowrap;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            pointer-events: none;
+        }
+        .slider-rec-marker::after {
+            content: "";
+            width: 2px;
+            height: 16px;
+            background: #0f172a;
+            margin-top: 1px;
+        }
         .nego-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 14px; border-radius: 10px; outline: none; background: #10b981; margin: 8px 0; }
         .nego-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 4px solid #0f172a; cursor: pointer; }
         .nego-input-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
@@ -718,6 +739,20 @@
         .nego-history { max-height: 76px; overflow-y: auto; background: #f1f5f9; border-radius: 10px; padding: 6px 8px; font-size: 11px; display: flex; flex-direction: column; gap: 3px; }
         .patience-bar { height: 10px; background: #e2e8f0; border-radius: 6px; overflow: hidden; }
         .patience-fill { height: 100%; background: #10b981; transition: width 0.3s, background 0.3s; }
+
+        .price-summary-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin-top: 8px;
+            font-size: 12px;
+        }
+        .price-summary-item {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 6px 8px;
+        }
 
         /* EKSPERTİZ RAPORU */
         #expertise-report-view { position: absolute; inset: 0; z-index: 90; background: #020617; color: #f8fafc; display: none; flex-direction: column; overflow: hidden; }
@@ -1118,12 +1153,12 @@ const SELLER_PROFILES = [
 ];
 
 const CUSTOMER_PROFILES = [
-    { name: "Burak M.",  type: "pazarlikci", label: "Pazarlıkçı", basePath: "assets/people/musteri_1", emoji: "🧔", minM: 0.78, maxM: 0.92 },
-    { name: "Tarık E.",  type: "tuccar",     label: "Tüccar",     basePath: "assets/people/musteri_2", emoji: "👨‍💼", minM: 0.76, maxM: 0.90 },
-    { name: "Emre Ç.",   type: "ogrenci",    label: "Öğrenci",    basePath: "assets/people/musteri_3", emoji: "🧑", minM: 0.94, maxM: 1.06 },
-    { name: "Ahmet Y.",  type: "aile",       label: "Aile Babası",basePath: "assets/people/musteri_4", emoji: "👨", minM: 0.98, maxM: 1.10 },
-    { name: "Zeynep K.", type: "zengin",     label: "Zengin",     basePath: "assets/people/musteri_5", emoji: "👩‍💼", minM: 1.12, maxM: 1.26 },
-    { name: "Caner T.",  type: "acil",       label: "Acil Alıcı", basePath: "assets/people/musteri_6", emoji: "🏃", minM: 1.10, maxM: 1.24 }
+    { name: "Burak M.",  type: "pazarlikci", label: "Pazarlıkçı", basePath: "assets/people/musteri_1", emoji: "🧔", minR: 0.65, maxR: 0.80 },
+    { name: "Tarık E.",  type: "tuccar",     label: "Tüccar",     basePath: "assets/people/musteri_2", emoji: "👨‍💼", minR: 0.60, maxR: 0.75 },
+    { name: "Emre Ç.",   type: "ogrenci",    label: "Öğrenci",    basePath: "assets/people/musteri_3", emoji: "🧑", minR: 0.85, maxR: 0.95 },
+    { name: "Ahmet Y.",  type: "aile",       label: "Aile Babası",basePath: "assets/people/musteri_4", emoji: "👨", minR: 0.85, maxR: 0.95 },
+    { name: "Zeynep K.", type: "zengin",     label: "Zengin",     basePath: "assets/people/musteri_5", emoji: "👩‍💼", minR: 1.00, maxR: 1.00 },
+    { name: "Caner T.",  type: "acil",       label: "Acil Alıcı", basePath: "assets/people/musteri_6", emoji: "🏃", minR: 1.00, maxR: 1.00 }
 ];
 
 const DAILY_QUEST_TEMPLATES = [
@@ -1300,7 +1335,7 @@ function renderPartsDiagramSVG(parts, revealed, interactive = false) {
 }
 
 /* ==========================================================================
-   3. SAVE MANAGER (v6)
+   3. SAVE MANAGER (v6 - Eski kayıtlarla tam uyumlu)
    ========================================================================== */
 class SaveManager {
     static getDefaultState() {
@@ -1360,6 +1395,7 @@ class GameEngine {
         this.state = SaveManager.load();
         this.activeRoom = null;
         this.nego = null;
+        this.listingPriceState = null;
         this.offlineReport = null;
         this.currentReportCar = null;
         this.pendingMarketRefresh = null;
@@ -1374,6 +1410,7 @@ class GameEngine {
         this.state = SaveManager.getDefaultState();
         this.activeRoom = null;
         this.nego = null;
+        this.listingPriceState = null;
         this.offlineReport = null;
         this.refreshMarket(true, true);
         SaveManager.save(this.state);
@@ -1425,6 +1462,14 @@ class GameEngine {
         window.ui?.refreshAll();
     }
 
+    getPriceStep(car) {
+        return this.getBaseCleanMarketValue(car) >= 1000000 ? 5000 : 1000;
+    }
+
+    roundToStep(val, step) {
+        return Math.round(val / step) * step;
+    }
+
     getBaseCleanMarketValue(car) {
         const model = CAR_MODELS.find(m => m.id === car.modelId) || CAR_MODELS[0];
         const yearFactor = 0.76 + (car.year - 2016) * 0.032;
@@ -1449,6 +1494,23 @@ class GameEngine {
                     + ((car.cond?.mech  ?? 100) / 100) * GAME_CONFIG.SERVICE_VALUE_BONUS.mekanik;
         const decayFactor = 1 - Math.min(GAME_CONFIG.VALUE_DECAY_MAX, car.decayPct || 0);
         return Math.max(1000, roundMoney(cleanVal * (1 - partPenalty - kmPenalty - chassisPenalty) * (1 + bonus) * decayFactor));
+    }
+
+    getEstimatedOrRealValue(car) {
+        if (car.expertiseBasicDone || car.expertiseFullDone) return this.calculateCarValue(car);
+        return this.getBaseCleanMarketValue(car);
+    }
+
+    getCarSalePrice(car) {
+        if (car.salePrice && car.salePrice > 0) return roundMoney(car.salePrice);
+        return roundMoney(this.calculateCarValue(car));
+    }
+
+    getDemandInfo(ratio) {
+        if (ratio <= 1.00) return { tier: 'green',  hex: '#10b981', label: 'Hızlı satılır (Çok müşteri)', estTime: '10 - 25 sn' };
+        if (ratio <= 1.15) return { tier: 'yellow', hex: '#eab308', label: 'Normal hızda satılır',       estTime: '30 - 60 sn' };
+        if (ratio <= 1.35) return { tier: 'orange', hex: '#f97316', label: 'Zor satılır',                 estTime: '1 - 3 dk' };
+        return                    { tier: 'red',    hex: '#ef4444', label: 'Neredeyse hiç müşteri gelmez', estTime: '5+ dk' };
     }
 
     generateMarketCar(forceFair = false) {
@@ -1710,15 +1772,15 @@ class GameEngine {
         const car = this.state.market.find(c => c.uid === uid);
         if (!car) return;
         if (this.state.garage.filter(c => c.status !== 'sold').length >= this.state.slots) { sfx.playError(); return window.ui?.showToast(t('no_slot'), 'warning'); }
-        const step = this.getBaseCleanMarketValue(car) < 1000000 ? 1000 : 5000;
+        const step = this.getPriceStep(car);
         const ease = car.seller.discountEase + ((car.expertiseFullDone && car.contradictions.length > 0) ? 0.20 : 0);
-        const minAccept = Math.max(step, Math.round((car.listPrice * (1 - 0.22 * ease)) / step) * step);
+        const minAccept = Math.max(step, this.roundToStep(car.listPrice * (1 - 0.22 * ease), step));
         const hasExp = car.expertiseBasicDone || car.expertiseFullDone;
         this.nego = {
             mode: 'buy', carUid: uid, step,
-            minRange: Math.round((car.listPrice * 0.50) / step) * step,
+            minRange: this.roundToStep(car.listPrice * 0.50, step),
             maxRange: car.listPrice,
-            offer: Math.round((car.listPrice * 0.90) / step) * step,
+            offer: this.roundToStep(car.listPrice * 0.90, step),
             counterPrice: car.listPrice,
             secretLimit: minAccept,
             colorNoise: (Math.random() * 2 - 1) * (hasExp ? 0.03 : 0.08),
@@ -1733,20 +1795,22 @@ class GameEngine {
     startCustNego(uid) {
         const car = this.state.garage.find(c => c.uid === uid);
         if (!car || !car.customer) return;
-        const step = this.getBaseCleanMarketValue(car) < 1000000 ? 1000 : 5000;
-        const val = this.calculateCarValue(car);
-        const minRange = Math.max(step, Math.round((car.totalCost * 0.85) / step) * step);
-        const maxRange = Math.max(minRange + step * 5, Math.round((val * 1.40) / step) * step);
+        const step = this.getPriceStep(car);
+        const salePrice = this.getCarSalePrice(car);
+        const firstOffer = Math.min(salePrice, this.roundToStep(car.customer.offer, step));
+        const maxBudget = Math.min(salePrice, this.roundToStep(car.customer.maxBudget, step));
+        const minRange = firstOffer;
+        const maxRange = Math.max(minRange, salePrice);
         const baseNoise = Math.max(0.02, 0.08 - (this.state.staff.sales || 0) * 0.012);
         this.nego = {
             mode: 'sell', carUid: uid, step, minRange, maxRange,
-            offer: roundMoney(car.customer.offer),
-            counterPrice: roundMoney(car.customer.offer),
-            secretLimit: roundMoney(car.customer.maxBudget),
+            offer: firstOffer,
+            counterPrice: firstOffer,
+            secretLimit: maxBudget,
             colorNoise: (Math.random() * 2 - 1) * baseNoise,
             patience: car.customer.patience || 100, round: 0, mood: '',
             speech: car.customer.quote,
-            history: [`Müşteri başlangıç teklifi: ${formatNumber(roundMoney(car.customer.offer))} ₺`]
+            history: [`Müşteri başlangıç teklifi: ${formatNumber(firstOffer)} ₺`]
         };
         sfx.playClick();
         window.ui?.openNegoStage();
@@ -1772,7 +1836,7 @@ class GameEngine {
     submitUnifiedOffer() {
         const n = this.nego;
         if (!n) return;
-        const offer = roundMoney(Math.max(n.minRange, Math.min(n.maxRange, n.offer)));
+        const offer = this.roundToStep(Math.max(n.minRange, Math.min(n.maxRange, n.offer)), n.step);
         const tier = this.getNegoColorTier(offer);
         n.round++;
 
@@ -1794,7 +1858,7 @@ class GameEngine {
                 window.ui?.refreshAll();
                 return;
             }
-            n.counterPrice = roundMoney(Math.max(n.secretLimit, (n.counterPrice + offer) / 2));
+            n.counterPrice = this.roundToStep(Math.max(n.secretLimit, (n.counterPrice + offer) / 2), n.step);
             n.offer = n.counterPrice;
             n.mood = (n.patience < 30 || tier === 'red') ? '_kizgin' : (tier === 'green' ? '_memnun' : '');
             n.speech = this.pickDialogue(car.seller.type, tier) + ' ' + this.pickDialogue(car.seller.type, 'counter', { fiyat: formatNumber(n.counterPrice) + ' ₺' });
@@ -1804,10 +1868,11 @@ class GameEngine {
         } else {
             const car = this.state.garage.find(c => c.uid === n.carUid);
             if (!car || !car.customer) return;
+            const salePrice = this.getCarSalePrice(car);
             n.history.push(`Tur ${n.round}: Sen ${formatNumber(offer)} ₺`);
             if (offer <= n.secretLimit || offer <= n.counterPrice) {
                 n.mood = '_memnun';
-                this.finalizeCarSale(car, roundMoney(Math.max(offer, n.counterPrice)));
+                this.finalizeCarSale(car, Math.min(salePrice, roundMoney(Math.max(offer, n.counterPrice))));
                 return;
             }
             const drop = tier === 'red' ? 45 : (tier === 'orange' ? 28 : 18);
@@ -1819,7 +1884,8 @@ class GameEngine {
                 window.ui?.refreshAll();
                 return;
             }
-            n.counterPrice = roundMoney(Math.min(n.secretLimit, (n.counterPrice + offer) / 2));
+            const rawCounter = this.roundToStep(Math.min(n.secretLimit, (n.counterPrice + offer) / 2), n.step);
+            n.counterPrice = Math.min(salePrice, Math.max(n.minRange, rawCounter));
             n.offer = n.counterPrice;
             car.customer.offer = n.counterPrice;
             n.mood = (n.patience < 30 || tier === 'red') ? '_kizgin' : (tier === 'green' ? '_memnun' : '');
@@ -1838,7 +1904,7 @@ class GameEngine {
             if (car) this.finalizeCarPurchase(car, roundMoney(n.counterPrice));
         } else {
             const car = this.state.garage.find(c => c.uid === n.carUid);
-            if (car) this.finalizeCarSale(car, roundMoney(n.counterPrice));
+            if (car) this.finalizeCarSale(car, Math.min(this.getCarSalePrice(car), roundMoney(n.counterPrice)));
         }
     }
 
@@ -1847,7 +1913,7 @@ class GameEngine {
         if (this.state.money < price) { sfx.playError(); return window.ui?.showToast(t('not_enough_money'), 'danger'); }
         this.state.money = roundMoney(this.state.money - price);
         this.state.market = this.state.market.filter(c => c.uid !== car.uid);
-        this.state.garage.push({ ...car, buyPrice: price, totalCost: roundMoney(price + (car.expertiseFeePaid || 0)), status: 'idle', customer: null, decayPct: 0 });
+        this.state.garage.push({ ...car, buyPrice: price, totalCost: roundMoney(price + (car.expertiseFeePaid || 0)), status: 'idle', customer: null, decayPct: 0, salePrice: 0 });
         this.state.stats.dailyBought++;
         this.addXp(price < car.realValue * 0.96 ? 18 : 10);
         window.ui?.showToast(price < car.realValue * 0.96 ? t('good_deal_buy') : "Araç galerine eklendi!", 'success');
@@ -1871,12 +1937,27 @@ class GameEngine {
         SaveManager.save(this.state); window.ui?.refreshAll();
     }
 
-    toggleOnSale(uid) {
+    setCarSalePrice(uid, price, putOnSale = true) {
         const car = this.state.garage.find(c => c.uid === uid);
         if (!car || car.status === 'service') return;
-        car.status = car.status === 'on_sale' ? 'idle' : 'on_sale';
-        if (car.status === 'idle') car.customer = null;
-        sfx.playClick(); SaveManager.save(this.state); window.ui?.refreshAll();
+        const step = this.getPriceStep(car);
+        car.salePrice = Math.max(step, this.roundToStep(price, step));
+        if (putOnSale) car.status = 'on_sale';
+        car.customer = null;
+        sfx.playClick();
+        window.ui?.showToast(`İlan fiyatı güncellendi: ${formatNumber(car.salePrice)} ₺`, 'success');
+        SaveManager.save(this.state);
+        window.ui?.refreshAll();
+    }
+
+    takeOffSale(uid) {
+        const car = this.state.garage.find(c => c.uid === uid);
+        if (!car || car.status === 'service') return;
+        car.status = 'idle';
+        car.customer = null;
+        sfx.playClick();
+        SaveManager.save(this.state);
+        window.ui?.refreshAll();
     }
 
     sellToTrader(uid) {
@@ -1886,13 +1967,46 @@ class GameEngine {
     }
 
     spawnCustomer(car) {
-        const val = this.calculateCarValue(car);
+        const realVal = this.calculateCarValue(car);
+        const salePrice = this.getCarSalePrice(car);
+        const step = this.getPriceStep(car);
         const cp = CUSTOMER_PROFILES[Math.floor(Math.random() * CUSTOMER_PROFILES.length)];
-        const mult = cp.minM + Math.random() * (cp.maxM - cp.minM);
-        const offer = roundMoney(val * mult);
+
+        // Müşterinin aracı kendi değerlendirmesi (gerçek değerin ±%10 sapmasıyla)
+        const perceivedValue = realVal * (0.90 + Math.random() * 0.20);
+
+        // İlan fiyatı müşterinin tahmin ettiği değerin çok üstündeyse teklif vermeden gider
+        if (salePrice > perceivedValue * 1.25) {
+            if (!this.activeRoom && Math.random() < 0.35) {
+                window.ui?.showToast(`💬 ${cp.name}: "Fiyat çok yüksek" diyerek gitti.`, 'warning');
+            }
+            return;
+        }
+
+        // İlk teklif ilan fiyatına göre hesaplanır ve asla ilan fiyatını geçemez
+        let offerRatio = cp.minR + Math.random() * (cp.maxR - cp.minR);
+        let offer = Math.min(salePrice, this.roundToStep(salePrice * offerRatio, step));
+        if (offer < step) offer = step;
+
+        let maxBudget;
+        if (cp.type === 'zengin' || cp.type === 'acil') {
+            offer = salePrice;
+            maxBudget = salePrice;
+        } else {
+            maxBudget = Math.min(salePrice, this.roundToStep(Math.min(perceivedValue * 1.05, Math.max(offer, salePrice * Math.min(1, offerRatio + 0.12))), step));
+        }
+
+        const quote = (cp.type === 'zengin' || cp.type === 'acil')
+            ? `Fiyat uygun, hemen ${formatNumber(salePrice)} ₺ verip alıyorum!`
+            : this.pickDialogue('musteri_genel', offer >= salePrice * 0.90 ? 'green' : 'yellow');
+
         car.customer = {
-            ...cp, offer, maxBudget: roundMoney(offer * 1.16), patience: 100,
-            quote: this.pickDialogue('musteri_genel', 'yellow')
+            ...cp,
+            offer,
+            maxBudget,
+            perceivedValue: roundMoney(perceivedValue),
+            patience: 100,
+            quote
         };
     }
 
@@ -1938,7 +2052,7 @@ class GameEngine {
             const sellCount = Math.min(onSale.length, Math.floor((Math.min(elapsedSec, GAME_CONFIG.OFFLINE_MAX_HOURS * 3600) / 90) * this.state.staff.sales));
             let earned = 0;
             for (let i = 0; i < sellCount; i++) {
-                const sp = roundMoney(this.calculateCarValue(onSale[i]) * 1.04);
+                const sp = this.getCarSalePrice(onSale[i]);
                 this.state.money = roundMoney(this.state.money + sp);
                 this.state.stats.totalSold++;
                 this.state.stats.totalEarned = roundMoney(this.state.stats.totalEarned + Math.max(0, sp - onSale[i].totalCost));
@@ -1993,10 +2107,25 @@ class GameEngine {
         }
         if (['yikama', 'boya', 'mekanik'].includes(this.activeRoom)) needsRefresh = true;
 
+        // Müşteri geliş sıklığı ilan fiyatının piyasa değerine oranına bağlı
         const onSaleNoCust = this.state.garage.filter(c => c.status === 'on_sale' && !c.customer);
-        if (onSaleNoCust.length > 0 && Math.random() < (0.20 + this.state.staff.sales * 0.08)) {
-            this.spawnCustomer(onSaleNoCust[Math.floor(Math.random() * onSaleNoCust.length)]);
-            if (!this.activeRoom) needsRefresh = true;
+        if (onSaleNoCust.length > 0) {
+            const baseChance = 0.08 + (this.state.staff.sales || 0) * 0.04;
+            for (const car of onSaleNoCust) {
+                const ratio = this.getCarSalePrice(car) / Math.max(1, this.calculateCarValue(car));
+                let mult = 0.05;
+                if (ratio <= 0.90) mult = 2.0;
+                else if (ratio <= 1.00) mult = 1.0;
+                else if (ratio <= 1.15) mult = 0.5;
+                else if (ratio <= 1.35) mult = 0.2;
+                if (Math.random() < baseChance * mult) {
+                    this.spawnCustomer(car);
+                    if (car.customer) {
+                        if (!this.activeRoom) needsRefresh = true;
+                        break;
+                    }
+                }
+            }
         }
 
         if (needsRefresh) window.ui?.refreshAll();
@@ -2151,7 +2280,7 @@ class UIManager {
             const car = s.garage[i];
             if (!car) { html += `<div class="hub-car-card empty-card" onclick="window.ui.openRoom('pazar')"><div style="font-size:24px;">🅿️</div><div style="font-size:11.5px; font-weight:700;">Boş Slot</div></div>`; continue; }
             const model = CAR_MODELS.find(m => m.id === car.modelId) || CAR_MODELS[0];
-            const val = this.game.calculateCarValue(car);
+            const showPrice = car.status === 'on_sale' ? this.game.getCarSalePrice(car) : this.game.calculateCarValue(car);
             const stText = car.status === 'on_sale' ? t('status_on_sale') : (car.status === 'service' ? t('status_service') : t('status_idle'));
             const stTag = car.status === 'on_sale' ? 'tag-yellow' : (car.status === 'service' ? 'tag-blue' : '');
             html += `<div class="hub-car-card status-${car.status}" onclick="${car.customer ? `window.ui.closeGarageDrawer(); window.game.startCustNego('${car.uid}')` : `window.ui.openGarageCarDetail('${car.uid}')`}">
@@ -2170,12 +2299,124 @@ class UIManager {
                     </div>
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:2px;">
                         <span class="tag ${stTag}" style="font-size:8.5px; padding:2px 4px;">${stText}</span>
-                        <span style="font-weight:800; font-size:11px; color:#047857;">${formatNumber(val)} ₺</span>
+                        <span style="font-weight:800; font-size:11px; color:#047857;">${formatNumber(showPrice)} ₺</span>
                     </div>
+                    ${car.status === 'on_sale' ? `<button class="btn btn-primary btn-sm" style="min-height:26px; padding:2px 6px; font-size:10px; margin-top:2px;" onclick="event.stopPropagation(); window.ui.openSetSalePriceModal('${car.uid}', true)">✏️ Fiyatı Değiştir</button>` : ''}
                 </div>
             </div>`;
         }
         document.getElementById('drawer-grid').innerHTML = html;
+    }
+
+    openSetSalePriceModal(uid, isUpdate = false) {
+        const car = this.game.state.garage.find(c => c.uid === uid);
+        if (!car || car.status === 'service') return;
+        const model = CAR_MODELS.find(m => m.id === car.modelId) || CAR_MODELS[0];
+        const baseVal = this.game.getEstimatedOrRealValue(car);
+        const step = this.game.getPriceStep(car);
+        const minRange = Math.max(step, this.game.roundToStep(baseVal * 0.60, step));
+        const maxRange = Math.max(minRange + step * 5, this.game.roundToStep(baseVal * 1.80, step));
+        const recPrice = this.game.roundToStep(baseVal * 1.10, step);
+        const initialPrice = (isUpdate && car.salePrice)
+            ? Math.max(minRange, Math.min(maxRange, this.game.roundToStep(car.salePrice, step)))
+            : Math.max(minRange, Math.min(maxRange, recPrice));
+
+        this.game.listingPriceState = {
+            uid, isUpdate, baseVal, step, minRange, maxRange, recPrice,
+            price: initialPrice, totalCost: roundMoney(car.totalCost)
+        };
+
+        const recPct = Math.max(0, Math.min(100, ((recPrice - minRange) / Math.max(1, maxRange - minRange)) * 100));
+        const sliderVal = Math.round(((initialPrice - minRange) / Math.max(1, maxRange - minRange)) * 100);
+        const ratio = initialPrice / Math.max(1, baseVal);
+        const demand = this.game.getDemandInfo(ratio);
+        const netProfit = roundMoney(initialPrice - car.totalCost);
+
+        this.openModal(`
+            <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <h3>${isUpdate ? '✏️ İlan Fiyatını Değiştir' : '🏷️ Satış Fiyatı Belirle'}</h3>
+                    <button class="btn btn-sm" style="width:auto; background:#e2e8f0; color:#334155; box-shadow:none;" onclick="window.ui.closeModal()">✖</button>
+                </div>
+                <div style="font-size:12.5px; color:#64748b; margin-bottom:10px;">${model.brand} ${model.model} (${car.year})</div>
+                <div class="nego-slider-box">
+                    <div class="slider-track-wrap">
+                        <div class="slider-rec-marker" style="left:${recPct}%;">Önerilen (${formatNumber(recPrice)} ₺)</div>
+                        <input type="range" id="sale-price-range" class="nego-slider" min="0" max="100" value="${sliderVal}" style="background:${demand.hex};" oninput="window.ui.onSalePriceSlider(this.value)">
+                    </div>
+                    <div class="nego-marker-row">
+                        <span>${formatNumber(minRange)} ₺</span>
+                        <span>${formatNumber(maxRange)} ₺</span>
+                    </div>
+                    <div class="nego-input-row">
+                        <button class="nego-step-btn" onclick="window.ui.stepSalePrice(-${step})">-</button>
+                        <input type="number" id="sale-price-num" class="nego-num-input" step="${step}" value="${initialPrice}" onchange="window.ui.onSalePriceInput(this.value)">
+                        <button class="nego-step-btn" onclick="window.ui.stepSalePrice(${step})">+</button>
+                    </div>
+                    <div id="sale-demand-badge" class="tag" style="margin-top:8px; width:100%; justify-content:center; background:${demand.hex}22; color:${demand.hex};">${demand.label}</div>
+                </div>
+                <div class="price-summary-grid" id="sale-price-summary">
+                    <div class="price-summary-item"><div style="color:#64748b; font-size:10.5px;">Toplam Maliyet</div><b>${formatNumber(car.totalCost)} ₺</b></div>
+                    <div class="price-summary-item"><div style="color:#64748b; font-size:10.5px;">Piyasa Değeri</div><b>${formatNumber(baseVal)} ₺</b></div>
+                    <div class="price-summary-item"><div style="color:#64748b; font-size:10.5px;">İlan Fiyatı</div><b id="sum-list-price">${formatNumber(initialPrice)} ₺</b></div>
+                    <div class="price-summary-item"><div style="color:#64748b; font-size:10.5px;">Net Kâr / Zarar</div><b id="sum-net-profit" style="color:${netProfit >= 0 ? '#047857' : '#b91c1c'};">${netProfit >= 0 ? '+' : ''}${formatNumber(netProfit)} ₺</b></div>
+                </div>
+                <div style="text-align:center; font-size:12px; color:#475569; margin:8px 0 12px;">Tahmini satış süresi: <b id="sum-est-time">${demand.estTime}</b></div>
+                <div class="btn-group">
+                    <button class="btn btn-dark btn-sm" onclick="window.ui.closeModal()">Vazgeç</button>
+                    <button class="btn btn-success btn-sm" onclick="window.ui.confirmSalePrice()">${isUpdate ? 'Fiyatı Güncelle' : 'Vitrine Koy'}</button>
+                </div>
+            </div>
+        `);
+    }
+
+    onSalePriceSlider(val) {
+        const st = this.game.listingPriceState; if (!st) return;
+        const raw = st.minRange + (st.maxRange - st.minRange) * (Number(val) / 100);
+        st.price = Math.max(st.minRange, Math.min(st.maxRange, this.game.roundToStep(raw, st.step)));
+        this.syncSalePriceUI();
+    }
+
+    onSalePriceInput(val) {
+        const st = this.game.listingPriceState; if (!st) return;
+        const rounded = this.game.roundToStep(Number(val) || st.minRange, st.step);
+        st.price = Math.max(st.minRange, Math.min(st.maxRange, rounded));
+        this.syncSalePriceUI();
+    }
+
+    stepSalePrice(delta) {
+        const st = this.game.listingPriceState; if (!st) return;
+        st.price = Math.max(st.minRange, Math.min(st.maxRange, st.price + delta));
+        this.syncSalePriceUI();
+    }
+
+    syncSalePriceUI() {
+        const st = this.game.listingPriceState; if (!st) return;
+        const ratio = st.price / Math.max(1, st.baseVal);
+        const demand = this.game.getDemandInfo(ratio);
+        const netProfit = roundMoney(st.price - st.totalCost);
+        const sliderVal = Math.round(((st.price - st.minRange) / Math.max(1, st.maxRange - st.minRange)) * 100);
+
+        const rEl = document.getElementById('sale-price-range');
+        const nEl = document.getElementById('sale-price-num');
+        const bEl = document.getElementById('sale-demand-badge');
+        const lpEl = document.getElementById('sum-list-price');
+        const npEl = document.getElementById('sum-net-profit');
+        const etEl = document.getElementById('sum-est-time');
+
+        if (rEl) { rEl.value = sliderVal; rEl.style.background = demand.hex; }
+        if (nEl) nEl.value = st.price;
+        if (bEl) { bEl.textContent = demand.label; bEl.style.background = `${demand.hex}22`; bEl.style.color = demand.hex; }
+        if (lpEl) lpEl.textContent = `${formatNumber(st.price)} ₺`;
+        if (npEl) { npEl.textContent = `${netProfit >= 0 ? '+' : ''}${formatNumber(netProfit)} ₺`; npEl.style.color = netProfit >= 0 ? '#047857' : '#b91c1c'; }
+        if (etEl) etEl.textContent = demand.estTime;
+    }
+
+    confirmSalePrice() {
+        const st = this.game.listingPriceState; if (!st) return;
+        this.game.setCarSalePrice(st.uid, st.price, true);
+        this.game.listingPriceState = null;
+        this.closeModal();
     }
 
     renderRoom() {
@@ -2313,10 +2554,15 @@ class UIManager {
         const model = CAR_MODELS.find(m => m.id === car.modelId) || CAR_MODELS[0];
         const val = this.game.calculateCarValue(car);
         const traderPrice = roundMoney(val * GAME_CONFIG.TRADER_SELL_RATIO);
+        const salePrice = this.game.getCarSalePrice(car);
         const barCol = v => v >= 80 ? '#10b981' : (v >= 50 ? '#facc15' : '#ef4444');
         this.openModal(`<div><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><h3>${model.brand} ${model.model}</h3><button class="btn btn-sm" style="width:auto; background:#e2e8f0; color:#334155; box-shadow:none;" onclick="window.ui.closeModal()">✖</button></div>
             <div class="car-cover-box" style="border-radius:14px; margin-bottom:8px;"><img src="${model.img}" alt="" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="car-fallback-vector">${buildFallbackCarSVG(model)}</div></div>
-            <div style="background:#f8fafc; padding:10px; border-radius:12px; font-size:12.5px; margin-bottom:8px;"><div>Toplam Maliyet: <b>${formatNumber(car.totalCost)} ₺</b></div><div>Güncel Değer: <b style="color:#047857;">${formatNumber(val)} ₺</b></div></div>
+            <div style="background:#f8fafc; padding:10px; border-radius:12px; font-size:12.5px; margin-bottom:8px;">
+                <div>Toplam Maliyet: <b>${formatNumber(car.totalCost)} ₺</b></div>
+                <div>Güncel Değer: <b style="color:#047857;">${formatNumber(val)} ₺</b></div>
+                ${car.status === 'on_sale' ? `<div>İlan Fiyatı: <b style="color:#b45309;">${formatNumber(salePrice)} ₺</b></div>` : ''}
+            </div>
             <div class="cond-bar-wrap">
                 <div class="cond-item"><div class="cond-label"><span>🧼 Temizlik</span><span>${Math.round(car.cond?.clean ?? 100)}/100</span></div><div class="cond-track"><div class="cond-fill" style="width:${Math.round(car.cond?.clean ?? 100)}%; background:${barCol(car.cond?.clean ?? 100)};"></div></div></div>
                 <div class="cond-item"><div class="cond-label"><span>🔧 Mekanik</span><span>${Math.round(car.cond?.mech ?? 100)}/100</span></div><div class="cond-track"><div class="cond-fill" style="width:${Math.round(car.cond?.mech ?? 100)}%; background:${barCol(car.cond?.mech ?? 100)};"></div></div></div>
@@ -2324,7 +2570,11 @@ class UIManager {
             </div>
             <div style="display:flex; flex-direction:column; gap:7px; margin-top:10px;">
                 <button class="btn btn-purple btn-sm" onclick="window.ui.closeModal(); window.ui.openExpertiseReport('${car.uid}', false);">📊 Ekspertiz Raporu</button>
-                ${car.status !== 'service' ? `<button class="btn ${car.status === 'on_sale' ? 'btn-warning' : 'btn-success'} btn-sm" onclick="window.game.toggleOnSale('${car.uid}'); window.ui.closeModal();">${car.status === 'on_sale' ? '⬇️ Vitrinden İndir' : '🏷️ Vitrine Çıkar'}</button>` : ''}
+                ${car.status !== 'service' ? (car.status === 'on_sale'
+                    ? `<button class="btn btn-primary btn-sm" onclick="window.ui.openSetSalePriceModal('${car.uid}', true)">✏️ Fiyatı Değiştir</button>
+                       <button class="btn btn-warning btn-sm" onclick="window.game.takeOffSale('${car.uid}'); window.ui.closeModal();">⬇️ Vitrinden İndir</button>`
+                    : `<button class="btn btn-success btn-sm" onclick="window.ui.openSetSalePriceModal('${car.uid}', false)">🏷️ Vitrine Çıkar</button>`
+                ) : ''}
                 ${car.status !== 'service' ? `<button class="btn btn-danger btn-sm" onclick="window.game.sellToTrader('${car.uid}')">⚡ Tüccara Sat (${formatNumber(traderPrice)} ₺)</button>` : ''}
             </div></div>`);
     }
@@ -2373,7 +2623,7 @@ class UIManager {
             <div style="font-size:11.5px; font-weight:700;">Sabır (%${n.patience}) • Tur ${n.round}/4</div>
             <div class="patience-bar"><div class="patience-fill" style="width:${n.patience}%; background:${n.patience > 40 ? '#10b981' : '#ef4444'};"></div></div>
             <div class="nego-slider-box">
-                <div class="nego-marker-row"><span>${isBuy ? 'Güvenli' : 'Düşük'}</span><span>Piyasa: <b>${hasExp ? formatNumber(realVal) + ' ₺' : '?'}</b></span><span>${isBuy ? 'İndirimli' : 'Yüksek'}</span></div>
+                <div class="nego-marker-row"><span>${isBuy ? 'Güvenli' : 'Müşteri: ' + formatNumber(n.minRange) + ' ₺'}</span><span>Piyasa: <b>${hasExp ? formatNumber(realVal) + ' ₺' : '?'}</b></span><span>${isBuy ? 'İndirimli' : 'İlan: ' + formatNumber(n.maxRange) + ' ₺'}</span></div>
                 <input type="range" id="nego-range" class="nego-slider" min="0" max="100" value="${sliderVal}" style="background:${col};" oninput="window.ui.onNegoSliderChange(this.value)">
                 <div class="nego-input-row">
                     <button class="nego-step-btn" onclick="window.ui.stepNegoOffer(-${n.step})">-</button>
