@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -23,23 +24,23 @@
             overflow: hidden;
             display: flex;
             flex-direction: column;
-            background: #050a19;
+            background-color: transparent;
             box-shadow: 0 0 40px rgba(0, 0, 0, 0.85);
         }
-        /* Arka plan katmanı: tüm görseli kesmeden çerçeveye sığdırır */
+        /* Arka plan katmanı: container içinde, ilk çocuk, z-index: 0 */
         .bg-layer {
             position: absolute;
             inset: 0;
             width: 100%;
             height: 100%;
-            background-size: 100% 100%;
-            background-position: center center;
+            background-size: cover;
+            background-position: center 35%;
             background-repeat: no-repeat;
             transition: background-image 0.35s ease;
             z-index: 0;
             pointer-events: none;
         }
-        /* Nötr koyu lacivert degrade katmanı */
+        /* Nötr koyu lacivert degrade katmanı: üst %30, orta %5-8, alt %60 */
         .bg-overlay {
             position: absolute;
             inset: 0;
@@ -60,6 +61,7 @@
             height: 100%;
             display: flex;
             flex-direction: column;
+            background: transparent;
         }
         .glass-panel {
             background: rgba(5, 10, 25, 0.55);
@@ -118,7 +120,7 @@
 </head>
 <body>
     <div id="app-container">
-        <!-- Sabit çerçeve içi arka plan ve lacivert degrade -->
+        <!-- İlk çocuk: Ana ekran arka plan katmanı ve degrade -->
         <div id="bg-layer" class="bg-layer"></div>
         <div class="bg-overlay"></div>
 
@@ -215,18 +217,24 @@
             </footer>
         </div>
 
-        <!-- Oda Modal Katmanı -->
-        <div id="room-overlay" class="hidden absolute inset-0 z-30 flex flex-col bg-slate-950/60 backdrop-blur-sm">
-            <div class="glass-panel px-3 py-2.5 flex items-center justify-between shrink-0">
-                <h2 id="room-title" class="text-base font-black text-white">Oda</h2>
-                <button onclick="window.ui.closeRoom()" class="w-8 h-8 rounded-full bg-slate-800/90 border border-slate-600 text-white font-bold flex items-center justify-center">✕</button>
+        <!-- Oda Modal Katmanı (kendi arka plan katmanı ile) -->
+        <div id="room-overlay" class="hidden absolute inset-0 z-30 flex flex-col overflow-hidden bg-transparent">
+            <div id="room-bg-layer" class="bg-layer"></div>
+            <div class="bg-overlay"></div>
+            <div class="relative z-10 flex flex-col w-full h-full">
+                <div class="glass-panel px-3 py-2.5 flex items-center justify-between shrink-0">
+                    <h2 id="room-title" class="text-base font-black text-white">Oda</h2>
+                    <button onclick="window.ui.closeRoom()" class="w-8 h-8 rounded-full bg-slate-800/90 border border-slate-600 text-white font-bold flex items-center justify-center">✕</button>
+                </div>
+                <div id="room-body" class="flex-1 scroll-area p-3 space-y-3"></div>
             </div>
-            <div id="room-body" class="flex-1 scroll-area p-3 space-y-3"></div>
         </div>
 
-        <!-- Fiyat Belirleme / Pazarlık Modal Katmanı -->
-        <div id="modal-overlay" class="hidden absolute inset-0 z-40 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-3">
-            <div id="modal-content" class="w-full max-h-[90dvh] scroll-area bg-slate-900 border border-slate-700 rounded-3xl p-4 shadow-2xl"></div>
+        <!-- Fiyat Belirleme / Pazarlık Modal Katmanı (kendi arka plan katmanı ile) -->
+        <div id="modal-overlay" class="hidden absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-transparent p-3">
+            <div id="modal-bg-layer" class="bg-layer"></div>
+            <div class="bg-overlay"></div>
+            <div id="modal-content" class="relative z-10 w-full max-h-[90dvh] scroll-area glass-panel rounded-3xl p-4 shadow-2xl"></div>
         </div>
 
         <!-- Bildirim (Toast) -->
@@ -288,7 +296,8 @@
             staff: 'assets/bg/staff_bg.jpg',
             quests: 'assets/bg/quests_bg.jpg',
             shop: 'assets/bg/shop_bg.jpg',
-            garage: 'assets/bg/gallery_bg.jpg'
+            garage: 'assets/bg/gallery_bg.jpg',
+            bargain: 'assets/bg/gallery_bg.jpg'
         };
 
         const CAR_MODELS = [
@@ -471,7 +480,6 @@
                 if (r < 0.2) { mult = 0.80 + Math.random() * 0.10; car.dealTag = 'firsat'; }
                 else if (r < 0.78) { mult = 0.95 + Math.random() * 0.10; car.dealTag = 'normal'; }
                 else { mult = 1.12 + Math.random() * 0.20; car.dealTag = 'pahali'; }
-                // Hiçbir ilan fiyatı yıl/km'ye göre düzeltilmiş değerin %75'inin altında olmasın
                 const minListPrice = roundMoney(this.getBaseCleanMarketValue(car) * 0.75);
                 car.listPrice = Math.max(minListPrice, roundMoney(realVal * mult));
                 return car;
@@ -497,7 +505,6 @@
             }
 
             tick(dt) {
-                // Vitrindeki araçlara müşteri gelme mantığı
                 const showroomCars = this.state.cars.filter(c => c.onShowroom && !c.pendingCustomer);
                 if (showroomCars.length > 0) {
                     this.customerTimer -= dt;
@@ -521,7 +528,6 @@
                         this.customerTimer = Math.max(3, 12 / (freqMult * staffBonus));
                     }
                 }
-                // Pasif merkez gelirleri
                 CENTERS.forEach(c => {
                     const lvl = this.state.centers[c.id] || 0;
                     if (lvl > 0) {
@@ -535,7 +541,7 @@
             spawnCustomerForCar(car) {
                 const cType = CUSTOMER_TYPES[Math.floor(Math.random() * CUSTOMER_TYPES.length)];
                 const realVal = this.calculateCarValue(car);
-                const estVal = realVal * (0.90 + Math.random() * 0.20); // ±%10 müşteri değerlendirmesi
+                const estVal = realVal * (0.90 + Math.random() * 0.20);
                 const listing = car.listingPrice;
 
                 if (listing > estVal * 1.35) {
@@ -544,7 +550,6 @@
                 }
 
                 const pct = cType.minPct + Math.random() * (cType.maxPct - cType.minPct);
-                // Müşteri teklifi asla ilan fiyatını aşamaz
                 const rawOffer = Math.min(listing, roundMoney(listing * pct));
                 const offer = Math.max(1000, rawOffer);
 
@@ -571,19 +576,43 @@
                 this.game = game;
                 this.currentRoom = null;
                 this.bgLayer = document.getElementById('bg-layer');
+                this.roomBgLayer = document.getElementById('room-bg-layer');
+                this.modalBgLayer = document.getElementById('modal-bg-layer');
                 this.roomOverlay = document.getElementById('room-overlay');
                 this.roomTitle = document.getElementById('room-title');
                 this.roomBody = document.getElementById('room-body');
                 this.modalOverlay = document.getElementById('modal-overlay');
                 this.modalContent = document.getElementById('modal-content');
-                this.setBackground('hub');
+                this.assetStatus = {};
+                this.preloadAndCheckAssets();
+                this.applyBackground(this.bgLayer, 'hub');
                 this.updateHUD();
                 this.updateHub();
             }
 
-            setBackground(key) {
+            preloadAndCheckAssets() {
+                Object.entries(BG_PATHS).forEach(([key, path]) => {
+                    const img = new Image();
+                    img.onload = () => { this.assetStatus[key] = { path, ok: true }; };
+                    img.onerror = () => {
+                        this.assetStatus[key] = { path, ok: false };
+                        if (key === 'hub') this.applyBackground(this.bgLayer, 'hub');
+                        if (this.currentRoom === key) this.applyBackground(this.roomBgLayer, key);
+                    };
+                    img.src = path;
+                });
+            }
+
+            applyBackground(layerEl, key) {
+                if (!layerEl) return;
                 const path = BG_PATHS[key] || BG_PATHS.hub;
-                this.bgLayer.style.backgroundImage = `url('${path}'), linear-gradient(180deg, #1e293b 0%, #0f172a 100%)`;
+                const st = this.assetStatus[key];
+                const fallbackGrad = 'linear-gradient(180deg, #0f172a 0%, #050a19 100%)';
+                if (st && st.ok === false) {
+                    layerEl.style.backgroundImage = fallbackGrad;
+                } else {
+                    layerEl.style.backgroundImage = `url('${path}'), ${fallbackGrad}`;
+                }
             }
 
             toggleSound() {
@@ -637,7 +666,7 @@
 
             openRoom(roomKey) {
                 this.currentRoom = roomKey;
-                this.setBackground(roomKey);
+                this.applyBackground(this.roomBgLayer, roomKey);
                 this.roomOverlay.classList.remove('hidden');
                 const titles = {
                     market: '🚗 Oto Pazarı',
@@ -657,7 +686,7 @@
             closeRoom() {
                 this.currentRoom = null;
                 this.roomOverlay.classList.add('hidden');
-                this.setBackground('hub');
+                this.applyBackground(this.bgLayer, 'hub');
                 this.updateHUD();
                 this.updateHub();
             }
@@ -677,8 +706,8 @@
             renderMarketRoom() {
                 const s = this.game.state;
                 let html = `
-                    <div class="flex items-center justify-between gap-2 bg-slate-900/80 p-2.5 rounded-2xl border border-slate-700/60">
-                        <div class="text-xs text-slate-300">İlanlar hazır. Fırsatları yakala!</div>
+                    <div class="flex items-center justify-between gap-2 glass-panel p-2.5 rounded-2xl">
+                        <div class="text-xs text-slate-200">İlanlar hazır. Fırsatları yakala!</div>
                         <button onclick="window.ui.refreshMarket()" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-bold">🔄 Yenile</button>
                     </div>
                 `;
@@ -687,18 +716,18 @@
                         : car.dealTag === 'pahali' ? '<span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[10px] font-bold">PAHALI</span>'
                         : '<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold">NORMAL</span>';
                     html += `
-                        <div class="bg-slate-900/85 border border-slate-700/70 rounded-2xl p-3 flex flex-col gap-2">
+                        <div class="glass-panel rounded-2xl p-3 flex flex-col gap-2">
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-2">
                                     <span class="text-3xl">${car.emoji}</span>
                                     <div>
                                         <div class="font-extrabold text-sm text-white">${car.name}</div>
-                                        <div class="text-[11px] text-slate-400">${car.year} • ${formatRawNumber(car.km)} km</div>
+                                        <div class="text-[11px] text-slate-300">${car.year} • ${formatRawNumber(car.km)} km</div>
                                     </div>
                                 </div>
                                 ${tag}
                             </div>
-                            <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+                            <div class="flex items-center justify-between pt-2 border-t border-white/10">
                                 <div class="text-base font-black text-emerald-300">${formatNumber(car.listPrice)} ₺</div>
                                 <button onclick="window.ui.openBuyModal('${car.uid}')" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black">Pazarlık Et / Al</button>
                             </div>
@@ -726,15 +755,16 @@
                 const maxOffer = car.listPrice;
                 let currentOffer = roundToStep(car.listPrice * 0.90, step);
 
+                this.applyBackground(this.modalBgLayer, 'bargain');
                 this.modalOverlay.classList.remove('hidden');
                 const render = () => {
                     this.modalContent.innerHTML = `
                         <div class="text-center mb-3">
                             <div class="text-4xl mb-1">${car.emoji}</div>
                             <h3 class="text-lg font-black text-white">${car.name}</h3>
-                            <p class="text-xs text-slate-400">İlan Fiyatı: <strong class="text-emerald-300">${formatNumber(car.listPrice)} ₺</strong></p>
+                            <p class="text-xs text-slate-300">İlan Fiyatı: <strong class="text-emerald-300">${formatNumber(car.listPrice)} ₺</strong></p>
                         </div>
-                        <div class="bg-slate-800/80 rounded-2xl p-3 space-y-3">
+                        <div class="bg-slate-900/60 rounded-2xl p-3 space-y-3 border border-white/10">
                             <input id="buy-slider" type="range" class="price-slider" min="${minOffer}" max="${maxOffer}" step="${step}" value="${currentOffer}">
                             <div class="flex items-center justify-between gap-2">
                                 <button id="buy-minus" class="w-10 h-10 rounded-xl bg-slate-700 font-black text-lg">-</button>
@@ -790,24 +820,24 @@
                 const s = this.game.state;
                 let html = '';
                 if (s.cars.length === 0) {
-                    html = `<div class="text-center py-10 text-slate-300 text-sm">Henüz aracın yok. Oto Pazarından araç alabilirsin.</div>`;
+                    html = `<div class="text-center py-10 text-slate-200 text-sm glass-panel rounded-2xl">Henüz aracın yok. Oto Pazarından araç alabilirsin.</div>`;
                 }
                 s.cars.forEach(car => {
                     const cost = this.game.getTotalCost(car);
                     const estVal = this.game.getEstimatedValue(car);
                     html += `
-                        <div class="bg-slate-900/90 border border-slate-700 rounded-2xl p-3 space-y-2">
+                        <div class="glass-panel rounded-2xl p-3 space-y-2">
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-2">
                                     <span class="text-3xl">${car.emoji}</span>
                                     <div>
                                         <div class="font-extrabold text-sm text-white">${car.name}</div>
-                                        <div class="text-[11px] text-slate-400">Mekanik: %${car.mechanical} • Boya: %${car.body} • Temizlik: %${car.cleanliness}</div>
+                                        <div class="text-[11px] text-slate-300">Mekanik: %${car.mechanical} • Boya: %${car.body} • Temizlik: %${car.cleanliness}</div>
                                     </div>
                                 </div>
                                 ${car.onShowroom ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">VİTRİNDE</span>' : ''}
                             </div>
-                            <div class="grid grid-cols-2 gap-2 text-[11px] bg-slate-950/60 p-2 rounded-xl">
+                            <div class="grid grid-cols-2 gap-2 text-[11px] bg-slate-950/50 p-2 rounded-xl">
                                 <div>Maliyet: <strong class="text-slate-200">${formatNumber(cost)} ₺</strong></div>
                                 <div>${car.appraised ? 'Gerçek' : 'Tahmini'} Değer: <strong class="text-sky-300">${formatNumber(estVal)} ₺</strong></div>
                             </div>
@@ -824,7 +854,7 @@
                 });
                 const slotCost = this.game.getNextSlotCost();
                 html += `
-                    <button onclick="window.ui.buySlot()" class="w-full py-3 rounded-2xl bg-slate-800 border border-slate-600 text-xs font-bold text-amber-300">
+                    <button onclick="window.ui.buySlot()" class="w-full py-3 rounded-2xl glass-panel text-xs font-bold text-amber-300">
                         +1 Park Slotu Al (${formatNumber(slotCost)} ₺)
                     </button>
                 `;
@@ -842,7 +872,6 @@
                 this.showToast('🎉 Yeni park slotu açıldı!', 'success');
             }
 
-            // Satış fiyatı belirleme ekranı
             openListingModal(uid) {
                 const car = this.game.state.cars.find(c => c.uid === uid);
                 if (!car) return;
@@ -854,6 +883,7 @@
                 const recP = roundToStep(marketVal * 1.10, step);
                 let price = car.onShowroom && car.listingPrice ? Math.max(minP, Math.min(maxP, car.listingPrice)) : recP;
 
+                this.applyBackground(this.modalBgLayer, 'garage');
                 this.modalOverlay.classList.remove('hidden');
                 const updateUI = () => {
                     const ratio = price / Math.max(1000, marketVal);
@@ -867,7 +897,7 @@
 
                     this.modalContent.innerHTML = `
                         <h3 class="text-base font-black text-white text-center mb-1">${car.name} - Fiyat Belirle</h3>
-                        <p class="text-[11px] text-slate-400 text-center mb-3">Önerilen fiyat (%110): <strong class="text-amber-300">${formatNumber(recP)} ₺</strong></p>
+                        <p class="text-[11px] text-slate-300 text-center mb-3">Önerilen fiyat (%110): <strong class="text-amber-300">${formatNumber(recP)} ₺</strong></p>
                         <div class="relative pt-5 pb-1">
                             <div style="left:${recPct}%" class="absolute top-0 -translate-x-1/2 text-[9px] font-bold text-amber-300">▼ Önerilen</div>
                             <input id="list-slider" type="range" class="price-slider" min="${minP}" max="${maxP}" step="${step}" value="${price}" style="background:${color}">
@@ -877,12 +907,12 @@
                             <input id="list-input" type="number" step="${step}" value="${price}" class="flex-1 text-center bg-slate-950 border border-slate-600 rounded-xl py-2 font-black text-white">
                             <button id="list-plus" class="w-10 h-10 rounded-xl bg-slate-700 font-black text-lg">+</button>
                         </div>
-                        <div class="bg-slate-800/80 rounded-2xl p-3 text-xs space-y-1.5">
+                        <div class="bg-slate-900/60 rounded-2xl p-3 text-xs space-y-1.5 border border-white/10">
                             <div class="flex justify-between"><span>Toplam Maliyet:</span><strong>${formatNumber(cost)} ₺</strong></div>
                             <div class="flex justify-between"><span>Piyasa Değeri:</span><strong>${formatNumber(marketVal)} ₺</strong></div>
                             <div class="flex justify-between"><span>İlan Fiyatı:</span><strong class="text-white">${formatNumber(price)} ₺</strong></div>
                             <div class="flex justify-between"><span>Net Kâr/Zarar:</span><strong class="${profit >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${profit >= 0 ? '+' : ''}${formatNumber(profit)} ₺</strong></div>
-                            <div class="flex justify-between border-t border-slate-700 pt-1.5"><span>Tahmini Satış Süresi:</span><strong style="color:${color}">${demandText}</strong></div>
+                            <div class="flex justify-between border-t border-white/10 pt-1.5"><span>Tahmini Satış Süresi:</span><strong style="color:${color}">${demandText}</strong></div>
                         </div>
                         <div class="grid grid-cols-2 gap-2 mt-4">
                             <button onclick="window.ui.closeModal()" class="py-3 rounded-xl bg-slate-700 font-bold text-sm">İptal</button>
@@ -926,18 +956,19 @@
                 const maxP = car.listingPrice;
                 let counter = Math.min(maxP, Math.max(minP, cust.currentOffer));
 
+                this.applyBackground(this.modalBgLayer, 'bargain');
                 this.modalOverlay.classList.remove('hidden');
                 const render = () => {
                     this.modalContent.innerHTML = `
                         <div class="text-center mb-3">
                             <div class="text-4xl mb-1">${cust.emoji}</div>
                             <h3 class="text-base font-black text-white">${cust.name}</h3>
-                            <p class="text-xs text-slate-400">${car.name} • İlan: ${formatNumber(car.listingPrice)} ₺</p>
-                            <div class="mt-2 bg-slate-800 rounded-xl py-2 text-emerald-300 font-black text-base">
+                            <p class="text-xs text-slate-300">${car.name} • İlan: ${formatNumber(car.listingPrice)} ₺</p>
+                            <div class="mt-2 bg-slate-900/70 border border-white/10 rounded-xl py-2 text-emerald-300 font-black text-base">
                                 Teklif: ${formatNumber(cust.currentOffer)} ₺
                             </div>
                         </div>
-                        <div class="bg-slate-800/70 rounded-2xl p-3 space-y-2">
+                        <div class="bg-slate-900/60 border border-white/10 rounded-2xl p-3 space-y-2">
                             <div class="text-[11px] text-slate-300 text-center">Karşı Teklifin (Üst sınır ilan fiyatı)</div>
                             <input id="cust-slider" type="range" class="price-slider" min="${minP}" max="${maxP}" step="${step}" value="${counter}">
                             <div class="text-center font-black text-white text-sm">${formatNumber(counter)} ₺</div>
@@ -1000,7 +1031,7 @@
             renderServiceRoom(type) {
                 const s = this.game.state;
                 if (s.cars.length === 0) {
-                    this.roomBody.innerHTML = `<div class="text-center py-10 text-slate-300 text-sm">İşlem yapılacak aracın yok.</div>`;
+                    this.roomBody.innerHTML = `<div class="text-center py-10 text-slate-200 text-sm glass-panel rounded-2xl">İşlem yapılacak aracın yok.</div>`;
                     return;
                 }
                 const costs = { mechanic: 25000, wash: 10000, paint: 30000, appraisal: 15000 };
@@ -1011,10 +1042,10 @@
                     const discount = type === 'appraisal' ? Math.max(0.5, 1 - (s.staff.appraiser || 0) * 0.15) : 1;
                     const price = roundMoney(baseCost * discount);
                     html += `
-                        <div class="bg-slate-900/90 border border-slate-700 rounded-2xl p-3 flex items-center justify-between">
+                        <div class="glass-panel rounded-2xl p-3 flex items-center justify-between">
                             <div>
                                 <div class="font-extrabold text-sm text-white">${car.emoji} ${car.name}</div>
-                                <div class="text-[11px] text-slate-400">Mek: %${car.mechanical} • Boya: %${car.body} • Tem: %${car.cleanliness}</div>
+                                <div class="text-[11px] text-slate-300">Mek: %${car.mechanical} • Boya: %${car.body} • Tem: %${car.cleanliness}</div>
                             </div>
                             <button onclick="window.ui.doService('${car.uid}','${type}',${price})" class="px-3 py-2 rounded-xl bg-sky-500 text-slate-950 text-xs font-black">
                                 ${labels[type]} (${formatNumber(price)} ₺)
@@ -1049,12 +1080,12 @@
                     const lvl = s.staff[st.id] || 0;
                     const cost = roundMoney(st.hireCost * Math.pow(1.8, lvl));
                     html += `
-                        <div class="bg-slate-900/90 border border-slate-700 rounded-2xl p-3 flex items-center justify-between gap-2">
+                        <div class="glass-panel rounded-2xl p-3 flex items-center justify-between gap-2">
                             <div class="flex items-center gap-2.5">
                                 <span class="text-3xl">${st.emoji}</span>
                                 <div>
                                     <div class="font-extrabold text-sm text-white">${st.name} (Sv.${lvl})</div>
-                                    <div class="text-[11px] text-slate-400">${st.desc}</div>
+                                    <div class="text-[11px] text-slate-300">${st.desc}</div>
                                 </div>
                             </div>
                             <button onclick="window.ui.hireStaff('${st.id}',${cost})" class="px-3 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-black shrink-0">
@@ -1083,12 +1114,12 @@
                     const cur = Math.min(q.target, s.stats[q.statKey] || 0);
                     const done = cur >= q.target;
                     html += `
-                        <div class="bg-slate-900/90 border border-slate-700 rounded-2xl p-3 flex items-center justify-between gap-2">
+                        <div class="glass-panel rounded-2xl p-3 flex items-center justify-between gap-2">
                             <div>
-                                <div class="font-extrabold text-sm text-white">${q.title} <span class="text-slate-400 text-xs">(${cur}/${q.target})</span></div>
+                                <div class="font-extrabold text-sm text-white">${q.title} <span class="text-slate-300 text-xs">(${cur}/${q.target})</span></div>
                                 <div class="text-[11px] text-emerald-300">+${formatNumber(q.rewardMoney)} ₺ • +${q.rewardGems} 💎</div>
                             </div>
-                            <button ${q.claimed || !done ? 'disabled' : ''} onclick="window.ui.claimDaily('${q.id}')" class="px-3 py-2 rounded-xl text-xs font-black ${q.claimed ? 'bg-slate-700 text-slate-400' : done ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-500'}">
+                            <button ${q.claimed || !done ? 'disabled' : ''} onclick="window.ui.claimDaily('${q.id}')" class="px-3 py-2 rounded-xl text-xs font-black ${q.claimed ? 'bg-slate-700 text-slate-400' : done ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800/80 text-slate-400'}">
                                 ${q.claimed ? '✅ Alındı' : done ? '🎁 Ödülü Al' : 'Devam Ediyor'}
                             </button>
                         </div>
@@ -1101,12 +1132,12 @@
                     const cur = Math.min(g.target, raw);
                     const done = cur >= g.target;
                     html += `
-                        <div class="bg-slate-900/90 border border-slate-700 rounded-2xl p-3 flex items-center justify-between gap-2">
+                        <div class="glass-panel rounded-2xl p-3 flex items-center justify-between gap-2">
                             <div>
-                                <div class="font-extrabold text-sm text-white">${g.title} <span class="text-slate-400 text-xs">(${cur}/${g.target})</span></div>
+                                <div class="font-extrabold text-sm text-white">${g.title} <span class="text-slate-300 text-xs">(${cur}/${g.target})</span></div>
                                 <div class="text-[11px] text-emerald-300">+${formatNumber(g.rewardMoney)} ₺ • +${g.rewardGems} 💎</div>
                             </div>
-                            <button ${claimed || !done ? 'disabled' : ''} onclick="window.ui.claimGoal('${g.id}')" class="px-3 py-2 rounded-xl text-xs font-black ${claimed ? 'bg-slate-700 text-slate-400' : done ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-500'}">
+                            <button ${claimed || !done ? 'disabled' : ''} onclick="window.ui.claimGoal('${g.id}')" class="px-3 py-2 rounded-xl text-xs font-black ${claimed ? 'bg-slate-700 text-slate-400' : done ? 'bg-amber-500 text-slate-950' : 'bg-slate-800/80 text-slate-400'}">
                                 ${claimed ? '✅ Tamamlandı' : done ? '🏆 Ödülü Al' : 'Devam Ediyor'}
                             </button>
                         </div>
@@ -1145,7 +1176,7 @@
                 let html = `<div class="text-xs font-black text-amber-300 uppercase px-1">Elmas Paketleri</div>`;
                 SHOP_PACKS.forEach(p => {
                     html += `
-                        <div class="bg-slate-900/90 border border-slate-700 rounded-2xl p-3 flex items-center justify-between">
+                        <div class="glass-panel rounded-2xl p-3 flex items-center justify-between">
                             <div class="flex items-center gap-2">
                                 <span class="text-3xl">${p.emoji}</span>
                                 <div>
@@ -1161,6 +1192,20 @@
                     <button onclick="showRewardedAd(() => { window.game.state.gems += 2; window.game.save(); window.ui.updateHUD(); })" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-black text-xs">
                         📺 Reklam İzle (+2 💎)
                     </button>`;
+
+                // Görsel Durumu kontrol ekranı
+                html += `<div class="text-xs font-black text-sky-300 uppercase px-1 pt-3">Görsel Durumu</div>
+                    <div class="glass-panel rounded-2xl p-3 space-y-1.5 text-[11px]">`;
+                Object.entries(BG_PATHS).forEach(([key, path]) => {
+                    const st = this.assetStatus[key];
+                    const ok = st ? st.ok : false;
+                    html += `<div class="flex items-center justify-between border-b border-white/10 pb-1 last:border-0 last:pb-0">
+                        <span class="text-slate-200 truncate pr-2">${key}: ${path}</span>
+                        <span class="font-black shrink-0 ${ok ? 'text-emerald-400' : 'text-rose-400'}">${ok ? '● Yüklendi' : '● Hata'}</span>
+                    </div>`;
+                });
+                html += `</div>`;
+
                 this.roomBody.innerHTML = html;
             }
 
