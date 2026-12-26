@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -283,9 +284,9 @@
         }
 
         /* =====================================================================
-           OYUN VERİLERİ (v6 Ekonomi Ölçeği)
+           OYUN VERİLERİ (v6 Ekonomi Ölçeği + Yeni Arka Plan Yolları)
         ===================================================================== */
-        const BG_PATHS = {
+        const BG_LEGACY = {
             hub: 'assets/bg/gallery_bg.jpg',
             market: 'assets/bg/market_bg.jpg',
             mechanic: 'assets/bg/mechanic_bg.jpg',
@@ -298,6 +299,16 @@
             garage: 'assets/bg/gallery_bg.jpg',
             bargain: 'assets/bg/gallery_bg.jpg'
         };
+
+        const BG_FILES = [
+            'galeri_1.jpg', 'galeri_2.jpg', 'galeri_3.jpg',
+            'pazarlik.jpg',
+            'pazar.jpg', 'personel.jpg', 'gorevler.jpg', 'magaza.jpg',
+            'mekanik_1.jpg', 'mekanik_2.jpg', 'mekanik_3.jpg',
+            'yikama_1.jpg', 'yikama_2.jpg', 'yikama_3.jpg',
+            'boya_1.jpg', 'boya_2.jpg', 'boya_3.jpg',
+            'ekspertiz_1.jpg', 'ekspertiz_2.jpg', 'ekspertiz_3.jpg'
+        ];
 
         const CAR_MODELS = [
             { id: 'tuna_mini', name: 'Tuna Mini', minLevel: 1, baseValue: 140000, emoji: '🚗' },
@@ -582,7 +593,7 @@
                 this.roomBody = document.getElementById('room-body');
                 this.modalOverlay = document.getElementById('modal-overlay');
                 this.modalContent = document.getElementById('modal-content');
-                this.assetStatus = {};
+                this.fileStatus = {};
                 this.preloadAndCheckAssets();
                 this.applyBackground(this.bgLayer, 'hub');
                 this.updateHUD();
@@ -590,27 +601,88 @@
             }
 
             preloadAndCheckAssets() {
-                Object.entries(BG_PATHS).forEach(([key, path]) => {
+                const allPaths = new Set();
+                BG_FILES.forEach(f => allPaths.add(`assets/bg/${f}`));
+                Object.values(BG_LEGACY).forEach(p => allPaths.add(p));
+
+                allPaths.forEach(path => {
                     const img = new Image();
-                    img.onload = () => { this.assetStatus[key] = { path, ok: true }; };
+                    img.onload = () => {
+                        this.fileStatus[path] = true;
+                        this.refreshVisibleBackgrounds();
+                    };
                     img.onerror = () => {
-                        this.assetStatus[key] = { path, ok: false };
-                        if (key === 'hub') this.applyBackground(this.bgLayer, 'hub');
-                        if (this.currentRoom === key) this.applyBackground(this.roomBgLayer, key);
+                        this.fileStatus[path] = false;
+                        this.refreshVisibleBackgrounds();
                     };
                     img.src = path;
                 });
             }
 
+            refreshVisibleBackgrounds() {
+                this.applyBackground(this.bgLayer, 'hub');
+                if (this.currentRoom) this.applyBackground(this.roomBgLayer, this.currentRoom);
+                if (this.currentRoom === 'shop') this.renderShopRoom();
+            }
+
+            getGalleryTier() {
+                const lvl = this.game.state.level || 1;
+                if (lvl >= 10) return 3;
+                if (lvl >= 5) return 2;
+                return 1;
+            }
+
+            getCenterTier(centerId) {
+                const lvl = (this.game.state.centers && this.game.state.centers[centerId]) || 0;
+                if (lvl >= 5) return 3;
+                if (lvl >= 3) return 2;
+                return 1;
+            }
+
+            getCandidatePaths(key) {
+                const candidates = [];
+                const pushGallery = () => {
+                    const t = this.getGalleryTier();
+                    for (let i = t; i >= 1; i--) candidates.push(`assets/bg/galeri_${i}.jpg`);
+                };
+                const pushCenter = (prefix, centerId) => {
+                    const t = this.getCenterTier(centerId);
+                    for (let i = t; i >= 1; i--) candidates.push(`assets/bg/${prefix}_${i}.jpg`);
+                };
+
+                if (key === 'hub' || key === 'garage') pushGallery();
+                else if (key === 'bargain') {
+                    candidates.push('assets/bg/pazarlik.jpg');
+                    pushGallery();
+                } else if (key === 'market') candidates.push('assets/bg/pazar.jpg');
+                else if (key === 'staff') candidates.push('assets/bg/personel.jpg');
+                else if (key === 'quests') candidates.push('assets/bg/gorevler.jpg');
+                else if (key === 'shop') candidates.push('assets/bg/magaza.jpg');
+                else if (key === 'mechanic') pushCenter('mekanik', 'mechanic_center');
+                else if (key === 'wash') pushCenter('yikama', 'wash_center');
+                else if (key === 'paint') pushCenter('boya', 'paint_center');
+                else if (key === 'appraisal') pushCenter('ekspertiz', 'appraisal_center');
+
+                if (BG_LEGACY[key]) candidates.push(BG_LEGACY[key]);
+                return candidates;
+            }
+
+            resolveBackgroundPath(key) {
+                const candidates = this.getCandidatePaths(key);
+                for (const p of candidates) {
+                    if (this.fileStatus[p] === true) return p;
+                }
+                return null;
+            }
+
             applyBackground(layerEl, key) {
                 if (!layerEl) return;
-                const path = BG_PATHS[key] || BG_PATHS.hub;
-                const st = this.assetStatus[key];
                 const fallbackGrad = 'linear-gradient(180deg, #0f172a 0%, #050a19 100%)';
-                if (st && st.ok === false) {
-                    layerEl.style.backgroundImage = fallbackGrad;
+                const resolved = this.resolveBackgroundPath(key);
+                if (resolved) {
+                    layerEl.style.backgroundImage = `url('${resolved}'), ${fallbackGrad}`;
                 } else {
-                    layerEl.style.backgroundImage = `url('${path}'), ${fallbackGrad}`;
+                    layerEl.style.backgroundImage = fallbackGrad;
                 }
             }
 
@@ -1192,15 +1264,15 @@
                         📺 Reklam İzle (+2 💎)
                     </button>`;
 
-                // Görsel Durumu kontrol ekranı
+                // Görsel Durumu kontrol ekranı (yeni Türkçe dosya adları)
                 html += `<div class="text-xs font-black text-sky-300 uppercase px-1 pt-3">Görsel Durumu</div>
                     <div class="glass-panel rounded-2xl p-3 space-y-1.5 text-[11px]">`;
-                Object.entries(BG_PATHS).forEach(([key, path]) => {
-                    const st = this.assetStatus[key];
-                    const ok = st ? st.ok : false;
+                BG_FILES.forEach(file => {
+                    const path = `assets/bg/${file}`;
+                    const ok = this.fileStatus[path] === true;
                     html += `<div class="flex items-center justify-between border-b border-white/10 pb-1 last:border-0 last:pb-0">
-                        <span class="text-slate-200 truncate pr-2">${key}: ${path}</span>
-                        <span class="font-black shrink-0 ${ok ? 'text-emerald-400' : 'text-rose-400'}">${ok ? '● Yüklendi' : '● Hata'}</span>
+                        <span class="text-slate-200 truncate pr-2">${path}</span>
+                        <span class="font-black shrink-0 ${ok ? 'text-emerald-400' : 'text-rose-400'}">${ok ? '● Bulundu' : '● Eksik'}</span>
                     </div>`;
                 });
                 html += `</div>`;
